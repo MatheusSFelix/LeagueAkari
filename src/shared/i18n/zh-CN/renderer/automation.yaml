@@ -126,6 +126,9 @@ automation:
         description: 自动选择将选择这些英雄，优先选择列表靠前的英雄
         fragment1: 当分配到
         fragment2: 位置时
+      randomPick:
+        label: 随机选择
+        description: 不按列表顺序，而是从列表中随机选择英雄。将在选用次数最少的英雄中随机挑选，因此各英雄的选用次数会趋于均衡
       showIntent:
         label: 提前预选
         description: 提前预选目标英雄
@@ -202,6 +205,7 @@ automation:
     unselected: 未选择
     moveUp: 上移
     moveDown: 下移
+    pickCount_other: 已选用 {{count}} 次
   champConfig:
     championConfig:
       targetMode: 目标模式

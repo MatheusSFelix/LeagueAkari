@@ -116,6 +116,7 @@
                   :allow-bravery="currentGroup.additionalPicks.includes(-3)"
                   :allow-dummy="!currentGroup.excludedPicks.includes(-1)"
                   :champions="currentPickConfig.champions[position]"
+                  :pick-counts="pickCountsOf(position)"
                   @update:champions="
                     (val) =>
                       as.setPickConfig(currentGroup!.groupId, { champions: { [position]: val } })
@@ -136,6 +137,7 @@
                   :allow-bravery="currentGroup.additionalPicks.includes(-3)"
                   :allow-dummy="!currentGroup.excludedPicks.includes(-1)"
                   :champions="currentPickConfig.champions.default"
+                  :pick-counts="pickCountsOf('default')"
                   @update:champions="
                     (val) =>
                       as.setPickConfig(currentGroup!.groupId, { champions: { default: val } })
@@ -143,6 +145,18 @@
                 />
               </div>
             </div>
+          </SettingsRow>
+
+          <SettingsRow
+            :label="t('automation.champSelect.pick.randomPick.label')"
+            :label-description="t('automation.champSelect.pick.randomPick.description')"
+            :label-width="260"
+          >
+            <NSwitch
+              size="small"
+              :value="currentPickConfig.randomPick ?? false"
+              @update:value="(val) => as.setPickConfig(currentGroup!.groupId, { randomPick: val })"
+            />
           </SettingsRow>
 
           <SettingsRow
@@ -411,6 +425,7 @@ import PositionIcon from '@renderer-shared/components/icons/position-icons/Posit
 import { useInstance } from '@renderer-shared/shards'
 import { AutoSelectRenderer } from '@renderer-shared/shards/auto-select'
 import { useAutoSelectStore } from '@renderer-shared/shards/auto-select/store'
+import { getPickCountsKey } from '@shared/shards/auto-select'
 import { Checkmark as CheckmarkIcon } from '@vicons/carbon'
 import { useTranslation } from 'i18next-vue'
 import {
@@ -443,6 +458,15 @@ const banPick = ref('pick')
 const currentPickConfig = computed(() => {
   return as2.settings.pickConfig[currentGroupId.value]
 })
+
+/** 仅在随机选用开启时展示各英雄的选用次数 */
+const pickCountsOf = (position: string) => {
+  if (!currentPickConfig.value?.randomPick) {
+    return {}
+  }
+
+  return as2.settings.pickCounts[getPickCountsKey(currentGroupId.value, position)] || {}
+}
 
 const currentBanConfig = computed(() => {
   return as2.settings.banConfig[currentGroupId.value]

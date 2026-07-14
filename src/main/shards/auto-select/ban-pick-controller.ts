@@ -1,7 +1,9 @@
 import { i18next } from '@main/i18n'
+import type { ExpectedChampionStatus } from '@shared/shards/auto-select'
 import { comparer, computed } from 'mobx'
 
 import type { AutoSelectActionExecutor } from './action-executor'
+import { getRandomPickOrder } from './computed-state'
 import type { AutoSelectMainContext } from './context'
 import type { AutoSelectLocalMessageService } from './local-message-service'
 
@@ -153,7 +155,7 @@ export class AutoSelectBanPickController {
   }
 
   private _watchPick() {
-    const { logger, mobxUtils, state } = this._context
+    const { logger, mobxUtils, settings, state } = this._context
 
     const pickContext = computed(
       () => {
@@ -187,12 +189,22 @@ export class AutoSelectBanPickController {
           return null
         }
 
-        const expectedPick = expected.find(
-          (champion) =>
-            champion.status === 'pickable' ||
-            champion.status === 'subset-pickable' ||
-            (pickConfig.pick.ignoreIntent && champion.status === 'pick-intented')
-        )
+        const isUsable = (champion: ExpectedChampionStatus) =>
+          champion.status === 'pickable' ||
+          champion.status === 'subset-pickable' ||
+          (pickConfig.pick.ignoreIntent && champion.status === 'pick-intented')
+
+        // 随机选用时优先次数少的英雄，否则维持列表本身的优先级
+        const candidates =
+          pickConfig.pick.randomPick && state.pickShuffleSeed !== null
+            ? getRandomPickOrder(
+                expected,
+                state.pickShuffleSeed,
+                (state.pickCountsKey && settings.pickCounts[state.pickCountsKey]) || {}
+              )
+            : expected
+
+        const expectedPick = candidates.find(isUsable)
 
         if (!expectedPick) {
           return null

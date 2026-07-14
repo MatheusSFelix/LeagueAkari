@@ -14,6 +14,7 @@ import { AutoSelectConfigManager } from './config-manager'
 import { AUTO_SELECT_MAIN_NAMESPACE, type AutoSelectMainContext } from './context'
 import { AutoSelectIpcHandlers } from './ipc-handlers'
 import { AutoSelectLocalMessageService } from './local-message-service'
+import { AutoSelectPickCountsController } from './pick-counts-controller'
 import { AutoSelectSettings, AutoSelectState } from './state'
 import { AutoSelectTradeController } from './trade-controller'
 
@@ -35,6 +36,7 @@ export class AutoSelectMain implements IAkariShardInitDispose {
   private readonly _banPick: AutoSelectBanPickController
   private readonly _benchController: AutoSelectBenchController
   private readonly _tradeController: AutoSelectTradeController
+  private readonly _pickCountsController: AutoSelectPickCountsController
 
   constructor(
     loggerFactory: LoggerFactoryMain,
@@ -54,7 +56,8 @@ export class AutoSelectMain implements IAkariShardInitDispose {
       AutoSelectMain.id,
       {
         pickConfig: { default: this.settings.pickConfig },
-        banConfig: { default: this.settings.banConfig }
+        banConfig: { default: this.settings.banConfig },
+        pickCounts: { default: this.settings.pickCounts }
       },
       this.settings
     )
@@ -89,6 +92,7 @@ export class AutoSelectMain implements IAkariShardInitDispose {
       this._localMessage,
       this._actionExecutor
     )
+    this._pickCountsController = new AutoSelectPickCountsController(this._context)
   }
 
   private async _setupState() {
@@ -96,7 +100,8 @@ export class AutoSelectMain implements IAkariShardInitDispose {
 
     this._mobxUtils.propSync(AutoSelectMain.id, 'settings', this.settings, [
       'pickConfig',
-      'banConfig'
+      'banConfig',
+      'pickCounts'
     ])
 
     this._mobxUtils.propSync(AutoSelectMain.id, 'state', this.state, [
@@ -122,5 +127,6 @@ export class AutoSelectMain implements IAkariShardInitDispose {
     this._banPick.watch()
     this._benchController.watch()
     this._tradeController.watch()
+    this._pickCountsController.watch()
   }
 }

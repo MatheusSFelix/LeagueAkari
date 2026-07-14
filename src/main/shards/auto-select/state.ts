@@ -1,3 +1,4 @@
+import { type PickCounts, getPickCountsKey } from '@shared/shards/auto-select'
 import { DeepPartialObject } from '@shared/utils/types'
 import _ from 'lodash'
 import { computed, makeAutoObservable, observable } from 'mobx'
@@ -45,11 +46,20 @@ export interface PickChampionConfig {
   ignoreIntent: boolean
   strategy: AutoPickBanStrategy
   showIntent: boolean
+  randomPick: boolean
 
   // bench mode only
   benchSelectFirstAvailableChampion: boolean
   benchSwapAccumulatedDelaySeconds: number
   benchHandleTradeEnabled: boolean
+}
+
+/**
+ * 待计入选用次数的随机选用结果
+ */
+export interface PendingPickEntry {
+  countsKey: string
+  championId: number
 }
 
 export interface BanChampionConfig {
@@ -92,6 +102,13 @@ export class AutoSelectSettings {
   pickConfig: Record<string, PickChampionConfig> = {}
   banConfig: Record<string, BanChampionConfig> = {}
 
+  /**
+   * 随机选用的次数，`groupId:position` -> 各英雄已选用次数
+   *
+   * 随机选用总是在次数最少的英雄中挑选，因此次数会自然趋于均衡，无需清空
+   */
+  pickCounts: Record<string, PickCounts> = {}
+
   createNewEmptyPickConfig(): PickChampionConfig {
     return {
       enabled: false,
@@ -105,6 +122,7 @@ export class AutoSelectSettings {
       },
       ignoreIntent: false,
       showIntent: false,
+      randomPick: false,
       delaySeconds: 0,
       strategy: 'show-and-lock-in',
       benchHandleTradeEnabled: false,
@@ -143,10 +161,15 @@ export class AutoSelectSettings {
     this.banConfig = nextAll
   }
 
+  setPickCounts(countsKey: string, counts: PickCounts) {
+    this.pickCounts = { ...this.pickCounts, [countsKey]: counts }
+  }
+
   constructor() {
     makeAutoObservable(this, {
       pickConfig: observable.ref,
-      banConfig: observable.ref
+      banConfig: observable.ref,
+      pickCounts: observable.ref
     })
   }
 }
@@ -509,6 +532,34 @@ export class AutoSelectState {
    * P.S. 客户端 ux 实现是 15000ms 固定值 + 200ms / 700ms 的动画延迟
    */
   ongoingChampionSwapCreatedAt: number | null = null
+
+  /**
+   * 随机选用的种子，每次进入英雄选择时重新生成
+   *
+   * 在同一次英雄选择内保持不变，使得随机结果不会在 computed 重新求值时改变
+   */
+  pickShuffleSeed: number | null = null
+
+  /**
+   * 待计入次数的随机选用结果，仅在对局真正开始后计入
+   */
+  pendingPick: PendingPickEntry | null = null
+
+  get pickCountsKey() {
+    if (!this.activeGroupConfigId) {
+      return null
+    }
+
+    return getPickCountsKey(this.activeGroupConfigId, this.assignedPosition)
+  }
+
+  setPickShuffleSeed(value: number | null) {
+    this.pickShuffleSeed = value
+  }
+
+  setPendingPick(value: PendingPickEntry | null) {
+    this.pendingPick = value
+  }
 
   setTemporarilyDisabled(value: boolean) {
     this.temporarilyDisabled = value

@@ -5,7 +5,8 @@ import {
   DelayedBenchSwap,
   DelayedChampionSwap,
   ExpectedChampionStatus,
-  PickChampionConfig
+  PickChampionConfig,
+  PickCounts
 } from '@shared/shards/auto-select'
 import { defineStore } from 'pinia'
 import { shallowReactive, shallowRef } from 'vue'
@@ -13,7 +14,8 @@ import { shallowReactive, shallowRef } from 'vue'
 export const useAutoSelectStore = defineStore('shard:auto-select-renderer', () => {
   const settings = shallowReactive({
     pickConfig: {} as Record<string, PickChampionConfig>,
-    banConfig: {} as Record<string, BanChampionConfig>
+    banConfig: {} as Record<string, BanChampionConfig>,
+    pickCounts: {} as Record<string, PickCounts>
   })
 
   const groups = shallowRef<AutoSelectGroup[]>([])

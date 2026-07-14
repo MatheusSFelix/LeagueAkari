@@ -126,6 +126,9 @@ automation:
         description: The automatic pick will pick these champions, prioritizing the earlier ones in the list.
         fragment1: When assigned to
         fragment2: position
+      randomPick:
+        label: Random Pick
+        description: Pick a random champion from the list instead of following its order. The pick is drawn among the least played champions, so every champion gets played about as often.
       showIntent:
         label: Show Intent
         description: Show the target champion before the pick.
@@ -202,6 +205,8 @@ automation:
     unselected: Unselected
     moveUp: Move Up
     moveDown: Move Down
+    pickCount_one: Played {{count}}x
+    pickCount_other: Played {{count}}x
   champConfig:
     championConfig:
       targetMode: Target Mode

@@ -25,21 +25,26 @@
     </NButton>
 
     <div class="flex flex-wrap items-center gap-1">
-      <ChampionIcon
-        :champion-id="c"
-        :stretched="false"
-        class="size-5 rounded"
-        :title="lcs.gameData.champions[c]?.name"
-        :class="{
-          [styles['not-pickable']]:
-            lcs.gameflow.phase === 'ChampSelect' &&
-            (type === 'pick'
-              ? !lcs.champSelect.currentPickableChampionIds.has(c)
-              : !lcs.champSelect.currentBannableChampionIds.has(c))
-        }"
-        v-for="c of champions.slice(0, maxShow)"
-        :key="c"
-      />
+      <div class="relative shrink-0" v-for="c of champions.slice(0, maxShow)" :key="c">
+        <ChampionIcon
+          :champion-id="c"
+          :stretched="false"
+          class="size-5 rounded"
+          :title="
+            countOf(c)
+              ? `${lcs.gameData.champions[c]?.name} — ${t('automation.orderedChampionList.pickCount', { count: countOf(c) })}`
+              : lcs.gameData.champions[c]?.name
+          "
+          :class="{
+            [styles['not-pickable']]:
+              lcs.gameflow.phase === 'ChampSelect' &&
+              (type === 'pick'
+                ? !lcs.champSelect.currentPickableChampionIds.has(c)
+                : !lcs.champSelect.currentBannableChampionIds.has(c))
+          }"
+        />
+        <div :class="styles['count-badge']" v-if="countOf(c)">{{ countOf(c) }}</div>
+      </div>
       <div class="text-xs text-black/60 dark:text-white/60" v-if="champions.length > maxShow">
         +{{ champions.length - maxShow }}
       </div>
@@ -53,6 +58,7 @@
 <script lang="tsx" setup>
 import ChampionIcon from '@renderer-shared/components/widgets/ChampionIcon.vue'
 import { useLeagueClientStore } from '@renderer-shared/shards/league-client/store'
+import type { PickCounts } from '@shared/shards/auto-select'
 import { Edit20Filled as Edit20FilledIcon } from '@vicons/fluent'
 import { useTranslation } from 'i18next-vue'
 import {
@@ -76,14 +82,18 @@ const {
   maxShow = 5,
   allowDummy = false,
   allowBravery = false,
-  type = 'pick'
+  type = 'pick',
+  pickCounts = {}
 } = defineProps<{
   maxShow?: number
   maxCount?: number
   type?: 'pick' | 'ban'
   allowDummy?: boolean // 允许 -1
   allowBravery?: boolean // 允许 -3
+  pickCounts?: PickCounts // 随机选用下各英雄的选用次数
 }>()
+
+const countOf = (championId: number) => pickCounts[championId] || 0
 
 const show = defineModel<boolean>('show', { default: false })
 const champions = defineModel<number[]>('champions', { default: () => [] })
@@ -191,6 +201,13 @@ const renderTargetLabel: TransferRenderTargetLabel = ({ option }) => {
         style={{ width: '18px', height: '18px' }}
       />
       <span style={{ marginLeft: '4px', fontSize: '13px' }}>{option.label}</span>
+      {countOf(option.value as number) ? (
+        <span style={{ marginLeft: '4px', fontSize: '11px', opacity: 0.6 }}>
+          {t('automation.orderedChampionList.pickCount', {
+            count: countOf(option.value as number)
+          })}
+        </span>
+      ) : null}
       <NButton
         size="tiny"
         quaternary
@@ -321,5 +338,20 @@ watch(
 
 .not-pickable {
   filter: brightness(0.5);
+}
+
+.count-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  min-width: 11px;
+  padding: 0 1px;
+  border-radius: 9999px;
+  background-color: rgb(23 23 23 / 0.9);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35);
+  color: rgb(255 255 255 / 0.95);
+  font-size: 8px;
+  line-height: 11px;
+  text-align: center;
 }
 </style>

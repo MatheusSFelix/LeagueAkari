@@ -17,6 +17,7 @@ export interface PickChampionConfig {
   ignoreIntent: boolean
   strategy: AutoPickBanStrategy
   showIntent: boolean
+  randomPick: boolean
 
   // bench mode only
   benchSelectFirstAvailableChampion: boolean
@@ -60,3 +61,10 @@ export interface ExpectedChampionStatus {
   id: number
   status: string
 }
+
+export function getPickCountsKey(groupId: string, assignedPosition: string | null) {
+  return `${groupId}:${assignedPosition || 'default'}`
+}
+
+/** 英雄 id -> 已选用次数 */
+export type PickCounts = Record<number, number>

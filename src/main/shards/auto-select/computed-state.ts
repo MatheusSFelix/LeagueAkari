@@ -1,5 +1,5 @@
 import type { AutoSelectGroup } from '@shared/schemas/remote-config'
-import type { ExpectedChampionStatus } from '@shared/shards/auto-select'
+import type { ExpectedChampionStatus, PickCounts } from '@shared/shards/auto-select'
 import type {
   Action,
   BenchChampion,
@@ -298,6 +298,53 @@ export function getExpectedPicks(args: {
 
     return { id: c, status: 'pickable' }
   })
+}
+
+/**
+ * mulberry32, 用于由种子产生可复现的伪随机序列
+ */
+function createSeededRandom(seed: number) {
+  let a = seed >>> 0
+
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/**
+ * 由种子决定的乱序副本，种子不变则顺序不变
+ *
+ * 随机选用依赖此顺序，使得 computed 在重新求值时仍得到同一结果
+ */
+export function getShuffledBySeed<T>(items: T[], seed: number): T[] {
+  const random = createSeededRandom(seed)
+  const shuffled = [...items]
+
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+  }
+
+  return shuffled
+}
+
+/**
+ * 随机选用时的候选顺序：选用次数少的在前，次数相同的由种子随机决定
+ *
+ * 次数最少的英雄不可用时，顺序自然回退到次数稍多的英雄，因此无需单独的兜底
+ */
+export function getRandomPickOrder(
+  expected: ExpectedChampionStatus[],
+  seed: number,
+  pickCounts: PickCounts
+): ExpectedChampionStatus[] {
+  // 打乱决定同次数英雄之间的先后，排序稳定，因此该顺序在同次数内保持不变
+  return getShuffledBySeed(expected, seed).sort(
+    (a, b) => (pickCounts[a.id] || 0) - (pickCounts[b.id] || 0)
+  )
 }
 
 export function getExpectedSwaps(args: {
